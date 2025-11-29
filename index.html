@@ -1,586 +1,570 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Tableau de Bord Hôtelier</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-    
-    body { 
-      font-family: 'Inter', sans-serif; 
-      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-      min-height: 100vh;
-    }
-    
-    .gradient-bg { 
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
-      position: relative;
-      overflow: hidden;
-    }
-    
-    .gradient-bg::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="2" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="3" fill="rgba(255,255,255,0.05)"/><circle cx="40" cy="80" r="2" fill="rgba(255,255,255,0.08)"/></svg>');
-    }
-    
-    .glass-effect {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    
-    .hover-lift {
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    
-    .hover-lift:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    }
-    
-    .tab-active {
-      color: #4f46e5;
-      border-color: #d1d5db;
-      border-bottom-color: white;
-      background-color: white;
-      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
-    }
-    
-    .sticky-header { 
-      position: sticky; 
-      top: 0; 
-      z-index: 10; 
-      background: rgba(249, 250, 251, 0.95);
-      backdrop-filter: blur(8px);
-    }
-    
-    .sticky-col { 
-      position: sticky; 
-      left: 0; 
-      z-index: 5; 
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
-    }
-    
-    .draggable-item { 
-      cursor: move; 
-      transition: all 0.2s ease;
-    }
-    
-    .draggable-item:hover {
-      background-color: #f8fafc;
-      transform: scale(1.02);
-    }
-    
-    .draggable-item:active { 
-      cursor: grabbing; 
-    }
-    
-    .sortable-ghost { 
-      opacity: 0.4; 
-      background: #c7d2fe; 
-      transform: rotate(2deg);
-    }
-    
-    .pulse-animation {
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-    
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: .5; }
-    }
-    
-    .fade-in {
-      animation: fadeIn 0.5s ease-in;
-    }
-    
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    
-    .card-shadow {
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    }
-    
-    .card-shadow-lg {
-      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    }
-    
-    .loading-spinner {
-      border: 3px solid #f3f4f6;
-      border-top: 3px solid #3b82f6;
-      border-radius: 50%;
-      width: 40px;
-      height: 40px;
-      animation: spin 1s linear infinite;
-    }
-    
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    
-    .toast-enter {
-      transform: translateX(100%);
-      opacity: 0;
-    }
-    
-    .toast-enter-active {
-      transform: translateX(0);
-      opacity: 1;
-      transition: all 0.3s ease-out;
-    }
-    
-    .toast-exit {
-      transform: translateX(0);
-      opacity: 1;
-    }
-    
-    .toast-exit-active {
-      transform: translateX(100%);
-      opacity: 0;
-      transition: all 0.3s ease-in;
-    }
-    
-    .sr-only {
-      position: absolute; 
-      width: 1px; 
-      height: 1px; 
-      padding: 0; 
-      margin: -1px;
-      overflow: hidden; 
-      clip: rect(0, 0, 0, 0); 
-      white-space: nowrap; 
-      border-width: 0;
-    }
-    
-    input:focus, select:focus {
-      outline: none;
-      ring: 2px;
-      ring-color: #3b82f6;
-      border-color: #3b82f6;
-    }
-    
-    .availability-high { background-color: #dcfce7; color: #15803d; }
-    .availability-medium { background-color: #fef3c7; color: #d97706; }
-    .availability-low { background-color: #fee2e2; color: #dc2626; }
-    .availability-none { background-color: #f3f4f6; color: #6b7280; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HotelMaster Pro - Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        :root { --primary-color: #3b82f6; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; }
+        .sidebar-gradient { background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%); }
+        .card-hover { transition: all 0.2s ease-in-out; border: 1px solid #e2e8f0; }
+        .card-hover:hover { transform: translateY(-3px); box-shadow: 0 8px 20px -5px rgba(0,0,0,0.08); }
+        .nav-item { position: relative; transition: all 0.2s ease; border-left: 4px solid transparent; }
+        .nav-item.active { background: rgba(59, 130, 246, 0.15); border-left-color: var(--primary-color); color: white !important; }
+        .status-indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .status-healthy { background-color: #10b981; box-shadow: 0 0 8px #10b981; }
+        .status-degraded { background-color: #ef4444; box-shadow: 0 0 8px #ef4444; }
+        .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px; font-size: 0.75rem; font-weight: 600; }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-error { background: #fee2e2; color: #991b1b; }
+        .badge-info { background: #dbeafe; color: #1e40af; }
+        .spinner { border: 3px solid #f3f4f6; border-top: 3px solid var(--primary-color); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        .toast { position: fixed; bottom: 20px; right: 20px; padding: 14px 22px; border-radius: 8px; color: white; font-weight: 500; z-index: 1000; opacity: 0; transform: translateX(100%); transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.success { background: #10b981; } .toast.error { background: #ef4444; } .toast.info { background: #3b82f6; }
+        .modal-backdrop { position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 40; }
+        .modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 50; }
+        [hidden] { display: none !important; }
+    </style>
 </head>
-<body>
-  <div class="min-h-screen">
-    <header class="gradient-bg text-white shadow-2xl relative">
-      <div class="container mx-auto px-4 py-12 text-center relative z-10">
-        <div class="fade-in">
-          <h1 class="text-4xl md:text-5xl font-bold mb-3">
-            <i class="fas fa-hotel mr-4"></i>Tableau de Bord Hôtelier
-          </h1>
-          <p class="text-xl text-blue-100 font-light">Gérez vos réservations et disponibilités en temps réel</p>
-        </div>
-      </div>
-    </header>
+<body class="flex h-screen bg-gray-100">
 
-    <main class="container mx-auto px-4 py-8 max-w-7xl">
-      <!-- Statistiques rapides -->
-      <div id="statsContainer" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8 hidden">
-        <div class="glass-effect rounded-xl p-6 hover-lift card-shadow">
-          <div class="flex items-center">
-            <div class="bg-blue-100 rounded-full p-3 mr-4">
-              <i class="fas fa-bed text-blue-600 text-xl"></i>
+    <!-- Sidebar -->
+    <div class="sidebar-gradient text-gray-300 w-64 flex-shrink-0 flex flex-col">
+        <div class="p-5 border-b border-slate-700">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center shadow-lg">
+                    <i data-feather="shield" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-white">HotelMaster</h1>
+                    <p class="text-blue-200 text-sm">Admin Panel</p>
+                </div>
             </div>
-            <div>
-              <p class="text-sm font-medium text-gray-600">Types de chambres</p>
-              <p id="roomTypesCount" class="text-2xl font-bold text-gray-800">0</p>
-            </div>
-          </div>
         </div>
         
-        <div class="glass-effect rounded-xl p-6 hover-lift card-shadow">
-          <div class="flex items-center">
-            <div class="bg-green-100 rounded-full p-3 mr-4">
-              <i class="fas fa-tags text-green-600 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-gray-600">Plans tarifaires</p>
-              <p id="planCount" class="text-2xl font-bold text-gray-800">0</p>
-            </div>
-          </div>
-        </div>
+        <nav class="p-4 space-y-2 flex-1">
+            <a href="#dashboard" class="nav-item active flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-700">
+                <i data-feather="home" class="w-5 h-5"></i><span>Tableau de Bord</span>
+            </a>
+            <a href="#hotels" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-700">
+                <i data-feather="building-2" class="w-5 h-5"></i><span>Gestion Hôtels</span>
+            </a>
+            <a href="#monitoring" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-700">
+                <i data-feather="hard-drive" class="w-5 h-5"></i><span>Monitoring Fichiers</span>
+            </a>
+            <a href="#history" class="nav-item flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-700">
+                <i data-feather="clock" class="w-5 h-5"></i><span>Historique</span>
+            </a>
+        </nav>
         
-        <div class="glass-effect rounded-xl p-6 hover-lift card-shadow">
-          <div class="flex items-center">
-            <div class="bg-yellow-100 rounded-full p-3 mr-4">
-              <i class="fas fa-calendar text-yellow-600 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-gray-600">Période chargée</p>
-              <p id="dateRangeDisplay" class="text-sm font-semibold text-gray-800">-</p>
-            </div>
-          </div>
+        <div class="p-4 border-t border-slate-700">
+             <button id="fullBackupBtn" class="w-full flex items-center justify-center space-x-3 p-3 text-left bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-semibold">
+                <i data-feather="download-cloud" class="w-5 h-5"></i>
+                <span>Sauvegarde Complète</span>
+            </button>
         </div>
-        
-        <div class="glass-effect rounded-xl p-6 hover-lift card-shadow">
-          <div class="flex items-center">
-            <div class="bg-purple-100 rounded-full p-3 mr-4">
-              <i class="fas fa-chart-line text-purple-600 text-xl"></i>
-            </div>
-            <div>
-              <p class="text-sm font-medium text-gray-600">Disponibilité moy.</p>
-              <p id="avgAvailability" class="text-2xl font-bold text-gray-800">-%</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Panneau de contrôle amélioré -->
-      <div class="glass-effect rounded-2xl shadow-2xl overflow-hidden mb-8 hover-lift">
-        <div class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white p-6">
-          <h2 class="text-2xl font-bold flex items-center">
-            <i class="fas fa-cog mr-3"></i>Panneau de Contrôle
-          </h2>
-          <p class="text-indigo-100 mt-1">Importez vos données et configurez votre dashboard</p>
-        </div>
-        
-        <div class="p-8">
-          <div class="grid md:grid-cols-3 gap-8 items-center">
-            <div class="space-y-3">
-              <label for="fileInput" class="block text-sm font-semibold text-gray-700">
-                <i class="fas fa-file-excel mr-2 text-green-600"></i>Fichier Excel
-              </label>
-              <div class="relative">
-                <label class="flex items-center justify-center w-full px-6 py-4 bg-gradient-to-r from-gray-50 to-gray-100 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:from-blue-50 hover:to-blue-100 hover:border-blue-300 transition-all duration-300 group">
-                  <div class="text-center">
-                    <i class="fas fa-cloud-upload-alt text-2xl text-gray-400 group-hover:text-blue-500 mb-2"></i>
-                    <span id="fileName" class="text-gray-700 font-medium block">Glissez votre fichier ici</span>
-                    <span class="text-xs text-gray-500">ou cliquez pour parcourir</span>
-                  </div>
-                  <input type="file" id="fileInput" accept=".xlsx,.xls" class="sr-only">
-                </label>
-              </div>
-            </div>
-            
-            <div class="text-center space-y-3">
-              <p class="text-gray-700 font-semibold mb-4">Actions rapides</p>
-              <div class="space-y-3">
-                <button type="button" id="resetBtn" class="w-full px-6 py-3 bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-xl shadow-lg hover:from-gray-600 hover:to-gray-700 transition-all duration-300 font-medium">
-                  <i class="fas fa-sync-alt mr-2"></i>Réinitialiser
-                </button>
-                <button type="button" id="sampleDataBtn" class="w-full px-6 py-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl shadow-lg hover:from-emerald-600 hover:to-emerald-700 transition-all duration-300 font-medium">
-                  <i class="fas fa-database mr-2"></i>Données d'exemple
-                </button>
-              </div>
-            </div>
-            
-            <div class="text-center space-y-3">
-              <p class="text-gray-700 font-semibold mb-4">Personnalisation</p>
-              <button type="button" id="openOrderModalBtn" class="w-full px-6 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-xl shadow-lg hover:from-indigo-600 hover:to-purple-700 transition-all duration-300 font-medium">
-                <i class="fas fa-sort-alpha-down mr-2"></i>Organiser les données
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Interface à onglets améliorée -->
-      <div class="glass-effect rounded-2xl shadow-2xl overflow-hidden fade-in">
-        <div class="flex border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-100">
-          <button id="tab-simulator" class="flex-1 py-5 px-4 text-center font-semibold text-gray-600 border-r border-gray-200 rounded-tl-2xl transition-all duration-300 hover:bg-white">
-            <i class="fas fa-calculator mr-2"></i>
-            <span class="hidden sm:inline">Simulateur de Réservation</span>
-            <span class="sm:hidden">Simulateur</span>
-          </button>
-          <button id="tab-availability" class="flex-1 py-5 px-4 text-center font-semibold text-gray-600 rounded-tr-2xl transition-all duration-300 hover:bg-white">
-            <i class="fas fa-table mr-2"></i>
-            <span class="hidden sm:inline">Vérificateur de Disponibilité</span>
-            <span class="sm:hidden">Disponibilité</span>
-          </button>
-        </div>
-
-        <div class="relative">
-          <div id="panel-simulator" class="p-8"></div>
-          <div id="panel-availability" class="p-8 hidden"></div>
-        </div>
-      </div>
-
-      <!-- Section des résultats améliorée -->
-      <div id="result" class="mt-8 glass-effect rounded-2xl shadow-2xl overflow-hidden hidden fade-in">
-        <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white p-6">
-          <div class="flex justify-between items-start">
-            <div>
-              <h2 class="text-2xl font-bold" id="resultTitle">Résultats</h2>
-              <p id="reportInfoDisplay" class="text-blue-100 mt-1 hidden"></p>
-            </div>
-            <div class="flex space-x-3">
-              <button id="exportBtn" class="hidden px-6 py-2 bg-white text-blue-600 rounded-lg shadow hover:bg-blue-50 transition-all font-medium">
-                <i class="fas fa-file-excel mr-2"></i>Exporter Excel
-              </button>
-              <button id="printBtn" class="hidden px-6 py-2 bg-white text-blue-600 rounded-lg shadow hover:bg-blue-50 transition-all font-medium">
-                <i class="fas fa-print mr-2"></i>Imprimer
-              </button>
-            </div>
-          </div>
-        </div>
-        
-        <div class="p-8">
-          <div id="loading" class="hidden flex flex-col justify-center items-center py-16">
-            <div class="loading-spinner mb-4"></div>
-            <p class="text-gray-600 font-medium">Traitement en cours...</p>
-          </div>
-          <div id="resultContent" class="overflow-x-auto"></div>
-        </div>
-      </div>
-    </main>
-  </div>
-  
-  <!-- Modal amélioré -->
-  <div id="orderModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
-    <div class="glass-effect rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
-      <div class="flex justify-between items-center p-6 border-b border-gray-200">
-        <div>
-          <h2 class="text-2xl font-bold text-gray-800">Organisation des données</h2>
-          <p class="text-gray-600 mt-1">Personnalisez l'ordre d'affichage selon vos préférences</p>
-        </div>
-        <button id="closeModalBtn" class="text-gray-500 hover:text-gray-800 text-3xl leading-none transition-colors">&times;</button>
-      </div>
-      
-      <div class="p-6 overflow-y-auto grid md:grid-cols-2 gap-8">
-        <div>
-          <div class="flex items-center mb-4">
-            <i class="fas fa-bed text-blue-600 mr-2"></i>
-            <h3 class="font-semibold text-gray-700">Types de chambres</h3>
-          </div>
-          <div id="roomOrderList" class="border-2 border-dashed border-gray-300 rounded-xl p-4 space-y-2 bg-gray-50 min-h-[200px]">
-            <p class="text-gray-500 text-center text-sm">Aucune donnée chargée</p>
-          </div>
-        </div>
-        
-        <div>
-          <div class="flex items-center mb-4">
-            <i class="fas fa-tags text-green-600 mr-2"></i>
-            <h3 class="font-semibold text-gray-700">Plans tarifaires</h3>
-          </div>
-          <div id="planOrderList" class="border-2 border-dashed border-gray-300 rounded-xl p-4 space-y-2 bg-gray-50 min-h-[200px]">
-            <p class="text-gray-500 text-center text-sm">Aucune donnée chargée</p>
-          </div>
-        </div>
-      </div>
-      
-      <div class="flex justify-end items-center p-6 border-t border-gray-200 bg-gray-50 rounded-b-2xl">
-        <button id="cancelOrderBtn" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-xl mr-3 hover:bg-gray-300 transition-colors font-medium">
-          Annuler
-        </button>
-        <button id="saveOrderBtn" class="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all font-medium">
-          <i class="fas fa-save mr-2"></i>Sauvegarder
-        </button>
-      </div>
     </div>
-  </div>
 
-  <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    // === Configuration et constantes ===
-    const CONFIG = {
-      dateFormat: 'fr-FR',
-      maxFileSize: 10 * 1024 * 1024, // 10MB
-      animationDuration: 300,
-      toastDuration: 4000
-    };
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white border-b border-gray-200 py-4 px-6 flex items-center justify-between">
+            <div>
+                <h2 id="viewTitle" class="text-2xl font-bold text-gray-800">Tableau de Bord</h2>
+                <p class="text-gray-600">Surveillance et gestion du système HotelMaster</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <div id="apiStatus" class="flex items-center space-x-2 bg-gray-100 px-3 py-2 rounded-full">
+                    <div class="spinner"></div>
+                    <span class="text-sm font-medium text-gray-600">Vérification...</span>
+                </div>
+            </div>
+        </header>
 
-    // === Éléments du DOM ===
-    const elements = {
-      fileInput: document.getElementById('fileInput'),
-      fileName: document.getElementById('fileName'),
-      resetBtn: document.getElementById('resetBtn'),
-      sampleDataBtn: document.getElementById('sampleDataBtn'),
-      exportBtn: document.getElementById('exportBtn'),
-      printBtn: document.getElementById('printBtn'),
-      resultContainer: document.getElementById('result'),
-      resultContent: document.getElementById('resultContent'),
-      resultTitle: document.getElementById('resultTitle'),
-      reportInfoDisplay: document.getElementById('reportInfoDisplay'),
-      loadingDiv: document.getElementById('loading'),
-      statsContainer: document.getElementById('statsContainer'),
-      tabs: {
-        simulator: document.getElementById('tab-simulator'),
-        availability: document.getElementById('tab-availability')
-      },
-      panels: {
-        simulator: document.getElementById('panel-simulator'),
-        availability: document.getElementById('panel-availability')
-      },
-      modal: {
-        container: document.getElementById('orderModal'),
-        openBtn: document.getElementById('openOrderModalBtn'),
-        closeBtn: document.getElementById('closeModalBtn'),
-        cancelBtn: document.getElementById('cancelOrderBtn'),
-        saveBtn: document.getElementById('saveOrderBtn'),
-        roomList: document.getElementById('roomOrderList'),
-        planList: document.getElementById('planOrderList')
-      },
-      stats: {
-        roomTypesCount: document.getElementById('roomTypesCount'),
-        planCount: document.getElementById('planCount'),
-        dateRangeDisplay: document.getElementById('dateRangeDisplay'),
-        avgAvailability: document.getElementById('avgAvailability')
-      }
-    };
+        <main class="flex-1 overflow-y-auto p-6">
+            
+            <!-- Dashboard View -->
+            <div id="view-dashboard" class="fade-in">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="card-hover bg-white rounded-xl p-6">
+                        <p class="text-sm font-medium text-gray-600">Hôtels Actifs</p>
+                        <h3 class="text-4xl font-bold text-gray-800 mt-2" id="stat-total_hotels">0</h3>
+                    </div>
+                    <div class="card-hover bg-white rounded-xl p-6">
+                        <p class="text-sm font-medium text-gray-600">Fichiers de Données</p>
+                        <h3 class="text-4xl font-bold text-gray-800 mt-2" id="stat-data_files">0</h3>
+                    </div>
+                    <div class="card-hover bg-white rounded-xl p-6">
+                        <p class="text-sm font-medium text-gray-600">Sauvegardes</p>
+                        <h3 class="text-4xl font-bold text-gray-800 mt-2" id="stat-backups">0</h3>
+                    </div>
+                    <div class="card-hover bg-white rounded-xl p-6">
+                        <p class="text-sm font-medium text-gray-600">Activités Enregistrées</p>
+                        <h3 class="text-4xl font-bold text-gray-800 mt-2" id="stat-total_activities">0</h3>
+                    </div>
+                </div>
+                <div class="card-hover bg-white rounded-xl p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Activité Récente</h3>
+                    <div id="recentActivityList" class="space-y-2">
+                        <p class="text-gray-500">Chargement des activités...</p>
+                    </div>
+                </div>
+            </div>
 
-    // === Variables globales ===
-    let appState = {
-      roomsData: {},
-      reportInfo: "",
-      lastResultsForExport: null,
-      roomOrder: [],
-      planOrder: [],
-      currentTab: 'simulator'
-    };
+            <!-- Hotel Management View -->
+            <div id="view-hotels" class="fade-in" hidden>
+                <div class="flex justify-end mb-4">
+                    <button id="createHotelBtn" class="bg-blue-600 text-white font-semibold px-5 py-2 rounded-lg flex items-center space-x-2 hover:bg-blue-700">
+                        <i data-feather="plus" class="w-5 h-5"></i>
+                        <span>Nouvel Hôtel</span>
+                    </button>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 border-b">
+                            <tr>
+                                <th class="p-4 text-left font-semibold text-gray-600">ID Hôtel</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">Date Création</th>
+                                <th class="p-4 text-center font-semibold text-gray-600">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hotelsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
 
-    // === Configuration des partenaires ===
-    const partnerRatePlanCodes = {
-      "Agoda (6144)": ["OTA-RO-FLEX", "OTA-RO-NANR", "OTA-BB-FLEX-1P", "OTA-BB-NANR-1P", "OTA-BB-FLEX-2P", "OTA-BB-FLEX-4P", "OTA-BB-NANR-4P", "OTA-BB-NANR-2P"],
-      "Booking.com (6562)": ["OTA-RO-FLEX", "OTA-RO-NANR", "OTA-BB-FLEX-1P", "OTA-BB-NANR-1P", "OTA-BB-FLEX-2P", "OTA-BB-FLEX-4P", "OTA-BB-NANR-4P", "OTA-BB-NANR-2P"],
-      "Expedia (1903)": ["OTA-RO-FLEX", "OTA-RO-NANR", "OTA-BB-FLEX-1P", "OTA-BB-NANR-1P", "OTA-BB-FLEX-2P", "OTA-BB-FLEX-4P", "OTA-BB-NANR-4P", "OTA-BB-NANR-2P"],
-      "Hotels.com": ["OTA-RO-FLEX", "OTA-RO-NANR", "OTA-BB-FLEX-1P", "OTA-BB-NANR-1P"],
-      "Airbnb (11602)": ["OTA-RO-FLEX"]
-    };
+            <!-- Monitoring View -->
+            <div id="view-monitoring" class="fade-in" hidden>
+                 <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 border-b">
+                            <tr>
+                                <th class="p-4 text-left font-semibold text-gray-600">Fichier</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">ID Hôtel</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">Dernière Modif.</th>
+                                <th class="p-4 text-right font-semibold text-gray-600">Taille</th>
+                            </tr>
+                        </thead>
+                        <tbody id="filesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
 
-    // === Fonctions utilitaires ===
-    const utils = {
-      formatDate: (dateString) => {
-        return new Date(dateString).toLocaleDateString(CONFIG.dateFormat, {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-          timeZone: 'UTC'
-        });
-      },
+            <!-- History View -->
+            <div id="view-history" class="fade-in" hidden>
+                <div class="bg-white rounded-xl shadow-sm overflow-hidden border">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 border-b">
+                            <tr>
+                                <th class="p-4 text-left font-semibold text-gray-600">Date</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">ID Hôtel</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">Type</th>
+                                <th class="p-4 text-left font-semibold text-gray-600">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
 
-      formatDateToYYYYMMDD: (date) => {
-        const d = new Date(date);
-        return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
-      },
+        </main>
+    </div>
 
-      debounce: (func, wait) => {
-        let timeout;
-        return function executedFunction(...args) {
-          const later = () => {
-            clearTimeout(timeout);
-            func(...args);
-          };
-          clearTimeout(timeout);
-          timeout = setTimeout(later, wait);
-        };
-      },
+    <!-- Modals -->
+    <div id="modalContainer"></div>
 
-      validateFile: (file) => {
-        if (!file) return { valid: false, error: "Aucun fichier sélectionné" };
-        if (file.size > CONFIG.maxFileSize) return { valid: false, error: "Fichier trop volumineux (max 10MB)" };
-        if (!file.name.match(/\.(xlsx|xls)$/i)) return { valid: false, error: "Format non supporté (Excel uniquement)" };
-        return { valid: true };
-      }
-    };
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[100]"></div>
 
-    // === Système de notifications ===
-    const toast = {
-      show: (message, type = 'success', duration = CONFIG.toastDuration) => {
-        const toastEl = document.createElement('div');
-        toastEl.className = `fixed top-6 right-6 z-50 px-6 py-4 rounded-xl shadow-2xl text-white font-medium flex items-center max-w-md toast-enter ${type === 'error' ? 'bg-gradient-to-r from-red-500 to-red-600' : type === 'warning' ? 'bg-gradient-to-r from-yellow-500 to-yellow-600' : 'bg-gradient-to-r from-green-500 to-green-600'}`;
-        
-        const icon = type === 'error' ? 'fa-exclamation-triangle' : type === 'warning' ? 'fa-exclamation-circle' : 'fa-check-circle';
-        toastEl.innerHTML = `
-          <i class="fas ${icon} mr-3 text-lg"></i>
-          <span>${message}</span>
-          <button class="ml-4 text-white hover:text-gray-200" onclick="this.parentElement.remove()">
-            <i class="fas fa-times"></i>
-          </button>
-        `;
+<script>
+const app = {
+    // --- CONFIGURATION ---
+    apiBaseUrl: window.location.origin, // Auto-detect
+    
+    // --- STATE ---
+    hotels: [],
+    
+    // --- INITIALIZATION ---
+    init() {
+        feather.replace();
+        this.router.init();
+        this.listeners.init();
+        this.ui.showView('dashboard'); // Default view
+    },
 
-        document.body.appendChild(toastEl);
-        
-        requestAnimationFrame(() => {
-          toastEl.classList.remove('toast-enter');
-          toastEl.classList.add('toast-enter-active');
-        });
-
-        setTimeout(() => {
-          toastEl.classList.remove('toast-enter-active');
-          toastEl.classList.add('toast-exit-active');
-          setTimeout(() => toastEl.remove(), CONFIG.animationDuration);
-        }, duration);
-      }
-    };
-
-    // === Gestion des données ===
-    const dataManager = {
-      loadSampleData: () => {
-        appState.roomsData = {
-          "Chambre Standard": {
-            stock: {
-              "2025-01-01": "5",
-              "2025-01-02": "3",
-              "2025-01-03": "0",
-              "2025-01-04": "7",
-              "2025-01-05": "2"
-            },
-            plans: {
-              "OTA-RO-FLEX": {
-                "2025-01-01": "120.00",
-                "2025-01-02": "135.00",
-                "2025-01-03": "140.00",
-                "2025-01-04": "125.00",
-                "2025-01-05": "150.00"
-              },
-              "OTA-BB-FLEX-2P": {
-                "2025-01-01": "180.00",
-                "2025-01-02": "195.00",
-                "2025-01-03": "200.00",
-                "2025-01-04": "185.00",
-                "2025-01-05": "210.00"
-              }
-            }
-          },
-          "Suite Deluxe": {
-            stock: {
-              "2025-01-01": "2",
-              "2025-01-02": "1",
-              "2025-01-03": "3",
-              "2025-01-04": "2",
-              "2025-01-05": "1"
-            },
-            plans: {
-              "OTA-RO-FLEX": {
-                "2025-01-01": "250.00",
-                "2025-01-02": "275.00",
-                "2025-01-03": "300.00",
-                "2025-01-04": "260.00",
-                "2025-01-05": "320.00"
-              }
-            }
-          }
-        };
-        
-        appState.reportInfo = "Données d'exemple - Hôtel Demo";
-        this.updateOrdersFromData();
-        ui.updateAll();
-        toast.show("Données d'exemple chargées avec succès!", "success");
-      },
-
-      parseExcelFile: (file) => {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
+    // --- API CALLS ---
+    api: {
+        async request(endpoint, options = {}) {
             try {
-              const data = new Uint8Array(e.target.result);
-              const workbook = XLSX.read(data,
+                const response = await fetch(`${app.apiBaseUrl}${endpoint}`, options);
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ detail: response.statusText }));
+                    throw new Error(errorData.detail || `HTTP error ${response.status}`);
+                }
+                return response.headers.get('Content-Type')?.includes('json') ? response.json() : response.text();
+            } catch (error) {
+                app.ui.showToast(`API Error: ${error.message}`, 'error');
+                throw error;
+            }
+        },
+        getHealth: () => app.api.request('/monitor/health'),
+        getHotels: () => app.api.request('/hotels'),
+        createHotel: (hotelId) => app.api.request(`/hotels?hotel_id=${encodeURIComponent(hotelId)}`, { method: 'POST' }),
+        deleteHotel: (hotelId) => app.api.request(`/hotels/${hotelId}`, { method: 'DELETE' }),
+        uploadFile: (hotelId, fileType, file) => {
+            const formData = new FormData();
+            formData.append('file', file);
+            return app.api.request(`/upload?hotel_id=${hotelId}&type=${fileType}`, { method: 'POST', body: formData });
+        },
+        getBackups: (hotelId) => app.api.request(`/backups/${hotelId}`),
+        restoreBackup: (hotelId, filename) => app.api.request(`/backups/${hotelId}/restore?filename=${filename}`, { method: 'POST' }),
+        createFullBackup: () => app.api.request('/admin/backup', { method: 'POST' }),
+        getDataFiles: () => app.api.request('/monitor/files'),
+        getActivity: (limit = 50) => app.api.request(`/activity?limit=${limit}`),
+    },
+
+    // --- ROUTER & VIEW MANAGEMENT ---
+    router: {
+        init() {
+            window.addEventListener('hashchange', () => app.ui.showViewFromHash());
+            document.querySelectorAll('.nav-item').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    window.location.hash = link.getAttribute('href');
+                });
+            });
+        },
+        routes: {
+            'dashboard': { title: 'Tableau de Bord', load: app.views.loadDashboard },
+            'hotels': { title: 'Gestion Hôtels', load: app.views.loadHotels },
+            'monitoring': { title: 'Monitoring Fichiers', load: app.views.loadMonitoring },
+            'history': { title: 'Historique', load: app.views.loadHistory },
+        }
+    },
+
+    // --- VIEW LOADERS ---
+    views: {
+        async loadDashboard() {
+            try {
+                const [health, activity] = await Promise.all([app.api.getHealth(), app.api.getActivity(5)]);
+                Object.keys(health.storage).forEach(key => {
+                    const el = document.getElementById(`stat-${key}`);
+                    if (el) el.textContent = health.storage[key];
+                });
+                
+                const listEl = document.getElementById('recentActivityList');
+                if (activity.activities.length === 0) {
+                    listEl.innerHTML = `<p class="text-gray-500">Aucune activité récente.</p>`;
+                    return;
+                }
+                listEl.innerHTML = activity.activities.map(log => `
+                    <div class="flex items-center space-x-3 p-2 rounded-lg hover:bg-gray-50">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <i data-feather="info" class="w-4 h-4 text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-800">${log.description}</p>
+                            <p class="text-xs text-gray-500">${log.hotel_id} • ${new Date(log.created_at).toLocaleString('fr-FR')}</p>
+                        </div>
+                    </div>
+                `).join('');
+                feather.replace();
+            } catch (error) {
+                console.error("Failed to load dashboard:", error);
+            }
+        },
+        async loadHotels() {
+            const hotels = await app.api.getHotels();
+            const hotelsWithDetails = await Promise.all(hotels.map(async hotelId => {
+                try {
+                    const [config] = await Promise.all([
+                        app.api.request(`/config?hotel_id=${hotelId}`).catch(() => null)
+                    ]);
+                    return { id: hotelId, created_at: config?.created_at || 'N/A' };
+                } catch {
+                    return { id: hotelId, created_at: 'N/A' };
+                }
+            }));
+
+            const tbody = document.getElementById('hotelsTableBody');
+            if (hotels.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-500">Aucun hôtel trouvé.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = hotelsWithDetails.map(hotel => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-4 font-medium">${hotel.id}</td>
+                    <td class="p-4 text-gray-600">${hotel.created_at !== 'N/A' ? new Date(hotel.created_at).toLocaleDateString('fr-FR') : 'Date inconnue'}</td>
+                    <td class="p-4 text-center space-x-2">
+                        <button class="btn-files p-2 text-gray-500 hover:text-blue-600" data-hotel-id="${hotel.id}"><i data-feather="upload" class="w-5 h-5"></i></button>
+                        <button class="btn-backups p-2 text-gray-500 hover:text-green-600" data-hotel-id="${hotel.id}"><i data-feather="archive" class="w-5 h-5"></i></button>
+                        <button class="btn-delete p-2 text-gray-500 hover:text-red-600" data-hotel-id="${hotel.id}"><i data-feather="trash-2" class="w-5 h-5"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            feather.replace();
+        },
+        async loadMonitoring() {
+             const data = await app.api.getDataFiles();
+             const tbody = document.getElementById('filesTableBody');
+             if(data.files.length === 0) {
+                 tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-500">Aucun fichier de données trouvé.</td></tr>`;
+                 return;
+             }
+             tbody.innerHTML = data.files.map(file => `
+                 <tr class="border-b hover:bg-gray-50">
+                     <td class="p-4 font-medium">${file.name}</td>
+                     <td class="p-4">${file.hotel_id}</td>
+                     <td class="p-4 text-gray-600">${file.modified}</td>
+                     <td class="p-4 text-right text-gray-600">${file.size_human}</td>
+                 </tr>
+             `).join('');
+        },
+        async loadHistory() {
+             const data = await app.api.getActivity();
+             const tbody = document.getElementById('historyTableBody');
+             if (data.activities.length === 0) {
+                 tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-500">Aucun historique trouvé.</td></tr>`;
+                 return;
+             }
+             tbody.innerHTML = data.activities.map(log => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-4 text-gray-600">${new Date(log.created_at).toLocaleString('fr-FR')}</td>
+                    <td class="p-4 font-medium">${log.hotel_id}</td>
+                    <td class="p-4"><span class="badge badge-info">${log.activity_type.replace(/_/g, ' ')}</span></td>
+                    <td class="p-4 text-gray-700">${log.description}</td>
+                </tr>
+             `).join('');
+        }
+    },
+    
+    // --- EVENT LISTENERS ---
+    listeners: {
+        init() {
+            document.body.addEventListener('click', this.handleBodyClick);
+            document.getElementById('createHotelBtn').addEventListener('click', app.handlers.createHotel);
+            document.getElementById('fullBackupBtn').addEventListener('click', app.handlers.createFullBackup);
+            
+            // Initial health check
+            app.api.getHealth()
+                .then(d => app.ui.updateApiStatus(d.status))
+                .catch(() => app.ui.updateApiStatus('degraded'));
+        },
+        handleBodyClick(e) {
+            const hotelId = e.target.closest('button')?.dataset.hotelId;
+            if (e.target.closest('.btn-delete')) app.handlers.deleteHotel(hotelId);
+            if (e.target.closest('.btn-files')) app.handlers.manageFiles(hotelId);
+            if (e.target.closest('.btn-backups')) app.handlers.manageBackups(hotelId);
+            if (e.target.closest('.btn-restore')) {
+                 const filename = e.target.closest('button').dataset.filename;
+                 app.handlers.restoreBackup(hotelId, filename);
+            }
+        }
+    },
+    
+    // --- ACTION HANDLERS ---
+    handlers: {
+        createHotel() {
+            app.ui.showModal({
+                title: 'Créer un nouvel hôtel',
+                content: `
+                    <p class="text-sm text-gray-600 mb-4">Entrez un identifiant unique pour le nouvel hôtel (ex: "paris-centre").</p>
+                    <input type="text" id="newHotelId" class="w-full border p-2 rounded-lg" placeholder="ID de l'hôtel">
+                `,
+                confirmText: 'Créer',
+                onConfirm: async () => {
+                    const hotelId = document.getElementById('newHotelId').value.trim();
+                    if (!hotelId) return app.ui.showToast('L\'ID de l\'hôtel ne peut pas être vide.', 'error');
+                    
+                    await app.api.createHotel(hotelId);
+                    app.ui.showToast(`Hôtel "${hotelId}" créé avec succès.`, 'success');
+                    app.views.loadHotels();
+                    return true;
+                }
+            });
+        },
+        deleteHotel(hotelId) {
+            app.ui.showModal({
+                title: 'Confirmer la suppression',
+                content: `<p>Êtes-vous sûr de vouloir supprimer l'hôtel <strong>${hotelId}</strong> et toutes ses données associées ? Cette action est irréversible.</p>`,
+                confirmText: 'Supprimer',
+                confirmClass: 'bg-red-600 hover:bg-red-700',
+                onConfirm: async () => {
+                    await app.api.deleteHotel(hotelId);
+                    app.ui.showToast(`Hôtel "${hotelId}" supprimé.`, 'success');
+                    app.views.loadHotels();
+                    return true;
+                }
+            });
+        },
+        manageFiles(hotelId) {
+            app.ui.showModal({
+                title: `Gérer les fichiers pour ${hotelId}`,
+                content: `
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Fichier Excel (.xlsx)</label>
+                            <input type="file" id="excelFile" class="w-full text-sm border rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-l-lg file:border-0 file:bg-gray-100 hover:file:bg-gray-200" accept=".xlsx">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Fichier Configuration (.json)</label>
+                            <input type="file" id="configFile" class="w-full text-sm border rounded-lg file:mr-4 file:py-2 file:px-4 file:rounded-l-lg file:border-0 file:bg-gray-100 hover:file:bg-gray-200" accept=".json">
+                        </div>
+                    </div>
+                `,
+                confirmText: 'Uploader',
+                onConfirm: async () => {
+                    const excelFile = document.getElementById('excelFile').files[0];
+                    const configFile = document.getElementById('configFile').files[0];
+                    let uploaded = false;
+                    if (excelFile) {
+                        await app.api.uploadFile(hotelId, 'excel', excelFile);
+                        app.ui.showToast(`Fichier Excel pour "${hotelId}" uploadé.`, 'success');
+                        uploaded = true;
+                    }
+                    if (configFile) {
+                        await app.api.uploadFile(hotelId, 'config', configFile);
+                        app.ui.showToast(`Configuration pour "${hotelId}" uploadée.`, 'success');
+                        uploaded = true;
+                    }
+                    if (!uploaded) app.ui.showToast('Aucun fichier sélectionné.', 'info');
+                    return uploaded;
+                }
+            });
+        },
+        async manageBackups(hotelId) {
+            const backupsData = await app.api.getBackups(hotelId);
+            const content = backupsData.backups.length > 0 ? `
+                <ul class="space-y-2 max-h-80 overflow-y-auto">${backupsData.backups.map(b => `
+                    <li class="flex items-center justify-between p-2 bg-gray-50 rounded-lg">
+                        <div>
+                            <p class="font-medium text-sm">${b.filename}</p>
+                            <p class="text-xs text-gray-500">${new Date(b.created_at).toLocaleString('fr-FR')} • ${b.size_human}</p>
+                        </div>
+                        <button class="btn-restore bg-green-100 text-green-700 text-xs font-semibold px-3 py-1 rounded-full hover:bg-green-200" data-hotel-id="${hotelId}" data-filename="${b.filename}">Restaurer</button>
+                    </li>
+                `).join('')}</ul>` : `<p class="text-center text-gray-500">Aucune sauvegarde trouvée.</p>`;
+            
+            app.ui.showModal({ title: `Sauvegardes pour ${hotelId}`, content, showConfirm: false });
+        },
+        restoreBackup(hotelId, filename) {
+            app.ui.showModal({
+                title: 'Confirmer la restauration',
+                content: `<p>Voulez-vous vraiment restaurer la sauvegarde <strong>${filename}</strong> pour l'hôtel <strong>${hotelId}</strong> ? Les données actuelles seront écrasées.</p>`,
+                confirmText: 'Restaurer',
+                confirmClass: 'bg-green-600 hover:bg-green-700',
+                onConfirm: async () => {
+                    await app.api.restoreBackup(hotelId, filename);
+                    app.ui.showToast(`Sauvegarde "${filename}" restaurée.`, 'success');
+                    return true;
+                }
+            });
+        },
+        async createFullBackup() {
+            app.ui.showToast('Lancement de la sauvegarde complète...', 'info');
+            const result = await app.api.createFullBackup();
+            app.ui.showToast(`${result.message}. ${result.hotels_backed_up} hôtels sauvegardés.`, 'success');
+        }
+    },
+
+    // --- UI HELPERS ---
+    ui: {
+        showView(viewId) {
+            document.querySelectorAll('main > div').forEach(v => v.hidden = true);
+            const view = document.getElementById(`view-${viewId}`);
+            if (view) {
+                view.hidden = false;
+                const route = app.router.routes[viewId];
+                if (route) {
+                    document.getElementById('viewTitle').textContent = route.title;
+                    route.load();
+                }
+            }
+        },
+        showViewFromHash() {
+            const hash = window.location.hash.substring(1) || 'dashboard';
+            document.querySelectorAll('.nav-item').forEach(link => {
+                link.classList.toggle('active', link.getAttribute('href') === `#${hash}`);
+            });
+            this.showView(hash);
+        },
+        updateApiStatus(status) {
+            const el = document.getElementById('apiStatus');
+            if (status === 'healthy') {
+                el.innerHTML = `<span class="status-indicator status-healthy"></span><span class="text-sm font-medium text-green-800">Système Opérationnel</span>`;
+                el.className = 'flex items-center space-x-2 bg-green-100 px-3 py-2 rounded-full';
+            } else {
+                el.innerHTML = `<span class="status-indicator status-degraded"></span><span class="text-sm font-medium text-red-800">Système Dégradé</span>`;
+                el.className = 'flex items-center space-x-2 bg-red-100 px-3 py-2 rounded-full';
+            }
+        },
+        showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type} fade-in`;
+            toast.textContent = message;
+            document.getElementById('toastContainer').appendChild(toast);
+            setTimeout(() => { toast.classList.add('show'); }, 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.addEventListener('transitionend', () => toast.remove());
+            }, 4000);
+        },
+        showModal({ title, content, confirmText = 'OK', cancelText = 'Annuler', onConfirm, confirmClass = 'bg-blue-600 hover:bg-blue-700', showConfirm = true }) {
+            this.removeModal();
+            const modalHtml = `
+                <div class="modal-backdrop fade-in"></div>
+                <div class="modal bg-white rounded-xl shadow-2xl w-full max-w-md fade-in">
+                    <div class="p-6 border-b">
+                        <h3 class="text-xl font-bold text-gray-800">${title}</h3>
+                    </div>
+                    <div class="p-6">${content}</div>
+                    <div class="px-6 py-4 bg-gray-50 rounded-b-xl flex justify-end space-x-3">
+                        <button class="btn-cancel px-4 py-2 rounded-lg border hover:bg-gray-100">
+                            ${cancelText}
+                        </button>
+                        ${showConfirm ? `<button class="btn-confirm text-white font-semibold px-4 py-2 rounded-lg ${confirmClass}">${confirmText}</button>` : ''}
+                    </div>
+                </div>
+            `;
+            document.getElementById('modalContainer').innerHTML = modalHtml;
+            
+            const confirmBtn = document.querySelector('.btn-confirm');
+            if (confirmBtn) {
+                confirmBtn.onclick = async () => {
+                    confirmBtn.innerHTML = '<div class="spinner w-5 h-5 mx-auto"></div>';
+                    confirmBtn.disabled = true;
+                    try {
+                        const shouldClose = await onConfirm();
+                        if (shouldClose) this.removeModal();
+                    } catch (e) {
+                         // Error toast is shown by api handler
+                    } finally {
+                         if (document.querySelector('.btn-confirm')) { // Check if modal still exists
+                            confirmBtn.innerHTML = confirmText;
+                            confirmBtn.disabled = false;
+                        }
+                    }
+                };
+            }
+            document.querySelector('.btn-cancel').onclick = () => this.removeModal();
+            document.querySelector('.modal-backdrop').onclick = () => this.removeModal();
+        },
+        removeModal() {
+            document.getElementById('modalContainer').innerHTML = '';
+        }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => app.init());
+</script>
+
+</body>
+</html>
